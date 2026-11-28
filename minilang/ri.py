@@ -1,4 +1,4 @@
-from minilang.ast import Programa, Declaracao, Atribuicao, Saida, Binaria, Inteiro, Booleano, Variavel, Bloco
+from minilang.ast import Programa, Declaracao, Atribuicao, Saida, Binaria, Inteiro, Booleano, Variavel, Bloco, Se, Enquanto, Para
 
 class Instrucao:
     def __init__(self, op, arg1=None, arg2=None, dest=None):
@@ -13,6 +13,12 @@ class Instrucao:
         return str(val)
 
     def __str__(self):
+        if self.op == "LABEL":
+            return f"{self.dest}:"
+        if self.op == "GOTO":
+            return f"GOTO {self.dest}"
+        if self.op == "IF_FALSE":
+            return f"IF_FALSE {self._fmt(self.arg1)} GOTO {self.dest}"
         if self.op == "ASSIGN":
             return f"{self.dest} = {self._fmt(self.arg1)}"
         if self.op == "PRINT":
@@ -24,10 +30,15 @@ class GeradorRI:
     def __init__(self):
         self.instrucoes = []
         self.temp_count = 0
+        self.label_count = 0
 
     def novo_temp(self):
         self.temp_count += 1
         return f"t{self.temp_count}"
+
+    def novo_label(self):
+        self.label_count += 1
+        return f"L{self.label_count}"
 
     def emitir(self, op, arg1=None, arg2=None, dest=None):
         self.instrucoes.append(Instrucao(op, arg1, arg2, dest))
@@ -52,6 +63,42 @@ class GeradorRI:
             val = self.gerar_expr(no.expressao)
             self.emitir("PRINT", val)
 
+        elif isinstance(no, Se):
+            cond = self.gerar_expr(no.condicao)
+            if no.bloco_else:
+                lbl_else = self.novo_label()
+                self.emitir("IF_FALSE", cond, None, lbl_else)
+                self.gerar(no.bloco_if)
+                self.emitir("LABEL", None, None, lbl_else)
+                self.gerar(no.bloco_else)
+            else:
+                lbl_fim = self.novo_label()
+                self.emitir("IF_FALSE", cond, None, lbl_fim)
+                self.gerar(no.bloco_if)
+                self.emitir("LABEL", None, None, lbl_fim)
+
+        elif isinstance(no, Enquanto):
+            lbl_inicio = self.novo_label()
+            lbl_fim = self.novo_label()
+            self.emitir("LABEL", None, None, lbl_inicio)
+            cond = self.gerar_expr(no.condicao)
+            self.emitir("IF_FALSE", cond, None, lbl_fim)
+            self.gerar(no.bloco)
+            self.emitir("GOTO", None, None, lbl_inicio)
+            self.emitir("LABEL", None, None, lbl_fim)
+
+        elif isinstance(no, Para):
+            self.gerar(no.inicializacao)
+            lbl_inicio = self.novo_label()
+            lbl_fim = self.novo_label()
+            self.emitir("LABEL", None, None, lbl_inicio)
+            cond = self.gerar_expr(no.condicao)
+            self.emitir("IF_FALSE", cond, None, lbl_fim)
+            self.gerar(no.bloco)
+            self.gerar(no.incremento)
+            self.emitir("GOTO", None, None, lbl_inicio)
+            self.emitir("LABEL", None, None, lbl_fim)
+
     def gerar_expr(self, expr):
         if isinstance(expr, Inteiro):
             return expr.valor
@@ -73,4 +120,7 @@ class GeradorRI:
 
     def imprimir(self):
         for inst in self.instrucoes:
-            print(f"  {inst}")
+            if inst.op == "LABEL":
+                print(f"{inst}")
+            else:
+                print(f"  {inst}")
