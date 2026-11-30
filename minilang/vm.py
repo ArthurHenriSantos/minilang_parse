@@ -42,6 +42,54 @@ class MaquinaVirtual:
                     raise RuntimeError("Erro de execução: divisão por zero.")
                 self.pilha.append(a // b)
 
+            elif op == "LT":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a < b)
+
+            elif op == "LE":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a <= b)
+
+            elif op == "GT":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a > b)
+
+            elif op == "GE":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a >= b)
+
+            elif op == "EQ":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a == b)
+
+            elif op == "NEQ":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(a != b)
+
+            elif op == "AND":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(bool(a and b))
+
+            elif op == "OR":
+                b = self.pilha.pop()
+                a = self.pilha.pop()
+                self.pilha.append(bool(a or b))
+
+            elif op == "JMP":
+                self.pc = inst[1]
+
+            elif op == "JMP_FALSE":
+                cond = self.pilha.pop()
+                if not cond:
+                    self.pc = inst[1]
+
             elif op == "PRINT":
                 val = self.pilha.pop()
                 if isinstance(val, bool):
