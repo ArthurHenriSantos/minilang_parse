@@ -1,12 +1,21 @@
-OPS_ARITMETICOS = {
+OPS_BINARIOS = {
     "+": "ADD",
     "-": "SUB",
     "*": "MUL",
+    "<": "LT",
+    "<=": "LE",
+    ">": "GT",
+    ">=": "GE",
+    "==": "EQ",
+    "!=": "NEQ",
+    "&&": "AND",
+    "||": "OR",
 }
 
 class GeradorBytecode:
     def __init__(self):
         self.codigo = []
+        self.labels = {}
 
     def emitir(self, opcode, arg=None):
         if arg is None:
@@ -22,7 +31,17 @@ class GeradorBytecode:
 
     def gerar(self, instrucoes_ri):
         for inst in instrucoes_ri:
-            if inst.op == "ASSIGN":
+            if inst.op == "LABEL":
+                self.labels[inst.dest] = len(self.codigo) + 1
+
+            elif inst.op == "GOTO":
+                self.emitir("JMP", inst.dest)
+
+            elif inst.op == "IF_FALSE":
+                self.empilhar(inst.arg1)
+                self.emitir("JMP_FALSE", inst.dest)
+
+            elif inst.op == "ASSIGN":
                 self.empilhar(inst.arg1)
                 self.emitir("STORE", inst.dest)
 
@@ -30,14 +49,21 @@ class GeradorBytecode:
                 self.empilhar(inst.arg1)
                 self.emitir("PRINT")
 
-            elif inst.op in OPS_ARITMETICOS:
+            elif inst.op in OPS_BINARIOS:
                 self.empilhar(inst.arg1)
                 self.empilhar(inst.arg2)
-                self.emitir(OPS_ARITMETICOS[inst.op])
+                self.emitir(OPS_BINARIOS[inst.op])
                 self.emitir("STORE", inst.dest)
 
         self.emitir("HALT")
+        self.resolver_labels()
         return self.codigo
+
+    def resolver_labels(self):
+        for i, inst in enumerate(self.codigo):
+            if inst[0] in ("JMP", "JMP_FALSE"):
+                destino = self.labels[inst[1]]
+                self.codigo[i] = (inst[0], destino)
 
     def imprimir(self):
         for i, inst in enumerate(self.codigo):
