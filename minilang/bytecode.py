@@ -2,6 +2,7 @@ OPS_BINARIOS = {
     "+": "ADD",
     "-": "SUB",
     "*": "MUL",
+    "/": "DIV",
     "<": "LT",
     "<=": "LE",
     ">": "GT",
@@ -32,7 +33,7 @@ class GeradorBytecode:
     def gerar(self, instrucoes_ri):
         for inst in instrucoes_ri:
             if inst.op == "LABEL":
-                self.labels[inst.dest] = len(self.codigo) + 1
+                self.labels[inst.dest] = len(self.codigo)
 
             elif inst.op == "GOTO":
                 self.emitir("JMP", inst.dest)
