@@ -1,0 +1,12 @@
+int x;
+bool ok;
+x = 10;
+ok = x > 5 && x < 20 || false;
+
+if (ok) {
+    int x;
+    x = 50;
+    print(x);
+}
+
+print(x);
