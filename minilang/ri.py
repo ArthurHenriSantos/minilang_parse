@@ -40,6 +40,11 @@ class GeradorRI:
         self.label_count += 1
         return f"L{self.label_count}"
 
+    def nome_var(self, simbolo, nome):
+        if simbolo and simbolo.escopo != "Global":
+            return f"{simbolo.nome}_L{simbolo.linha}"
+        return nome
+
     def emitir(self, op, arg1=None, arg2=None, dest=None):
         self.instrucoes.append(Instrucao(op, arg1, arg2, dest))
 
@@ -57,7 +62,8 @@ class GeradorRI:
 
         elif isinstance(no, Atribuicao):
             val = self.gerar_expr(no.expressao)
-            self.emitir("ASSIGN", val, None, no.nome)
+            dest = self.nome_var(no.simbolo, no.nome)
+            self.emitir("ASSIGN", val, None, dest)
 
         elif isinstance(no, Saida):
             val = self.gerar_expr(no.expressao)
@@ -67,10 +73,13 @@ class GeradorRI:
             cond = self.gerar_expr(no.condicao)
             if no.bloco_else:
                 lbl_else = self.novo_label()
+                lbl_fim = self.novo_label()
                 self.emitir("IF_FALSE", cond, None, lbl_else)
                 self.gerar(no.bloco_if)
+                self.emitir("GOTO", None, None, lbl_fim)
                 self.emitir("LABEL", None, None, lbl_else)
                 self.gerar(no.bloco_else)
+                self.emitir("LABEL", None, None, lbl_fim)
             else:
                 lbl_fim = self.novo_label()
                 self.emitir("IF_FALSE", cond, None, lbl_fim)
@@ -107,7 +116,7 @@ class GeradorRI:
             return expr.valor
 
         if isinstance(expr, Variavel):
-            return expr.nome
+            return self.nome_var(expr.simbolo, expr.nome)
 
         if isinstance(expr, Binaria):
             esq = self.gerar_expr(expr.esquerda)
