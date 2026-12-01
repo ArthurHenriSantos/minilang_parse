@@ -1,52 +1,63 @@
-import sys, os
+import sys
 from minilang.lexer import Lexer
-from minilang.parser import Parser
+from minilang.parser import Parser, ParseError
 from minilang.ast import imprimir_ast
 from minilang.semantic import AnalisadorSemantico
+from minilang.ri import GeradorRI
+from minilang.bytecode import GeradorBytecode
+from minilang.vm import MaquinaVirtual
 
 def main():
     if len(sys.argv) < 2:
         print("Uso: python main.py <arquivo.min>")
         return
 
-    arq = sys.argv[1]
-    if not os.path.exists(arq):
-        return print(f"Arquivo '{arq}' não encontrado.")
-
-    with open(arq, 'r', encoding='utf-8') as f:
+    arquivo = sys.argv[1]
+    with open(arquivo, "r", encoding="utf-8") as f:
         codigo = f.read()
 
     lexer = Lexer(codigo)
     tokens, erros_lex = lexer.scan_tokens()
     if erros_lex:
-        print("Erros léxicos encontrados:")
         for e in erros_lex:
-            print(f"  L{e.line}:C{e.column} -> {e.message}")
+            print(f"[Linha {e.line}, Col {e.column}] {e.message}")
         return
 
     parser = Parser(tokens)
-    res = parser.parse()
-
-    if isinstance(res, Exception):
-        print("\nErro sintático:")
-        print(res)
+    ast = parser.parse()
+    if isinstance(ast, ParseError):
+        print(ast)
         return
 
     sem = AnalisadorSemantico()
-    sem.analisar(res)
+    sem.analisar(ast)
 
-    print("\n--- Tabelas de Símbolos ---")
+    print("--- Tabelas de Símbolos ---")
     sem.imprimir_tabelas_simbolos()
 
     print("\n--- AST Anotada ---")
-    imprimir_ast(res)
+    imprimir_ast(ast)
 
     print("\n--- Diagnósticos Semânticos ---")
-    if len(sem.diagnosticos) == 0:
-        print("Nenhum erro semântico.")
-    else:
+    if sem.diagnosticos:
         for d in sem.diagnosticos:
             print(f"[Linha {d.line}, Col {d.column}] {d.message}")
+        return
+    print("Nenhum erro semântico.")
+
+    ri = GeradorRI()
+    ri.gerar(ast)
+    print("\n--- RI ---")
+    ri.imprimir()
+
+    bc = GeradorBytecode()
+    prog = bc.gerar(ri.instrucoes)
+    print("\n--- Bytecode ---")
+    bc.imprimir()
+
+    print("\n--- Execução ---")
+    vm = MaquinaVirtual(prog)
+    vm.executar()
 
 if __name__ == "__main__":
     main()
