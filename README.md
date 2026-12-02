@@ -1,39 +1,125 @@
-# Analisador Sintático (Parser) - MiniLang
+# Compilador e Máquina Virtual - MiniLang
 
-## Integrantes
-- `Arthur Henrique dos Santos` RA : 2018881
-- `Lucas Gabriel dos Santos Silva` RA : 1996558
-- `Victor Micheletti Gaspareto` RA : 2018051
-- `Rafel Costa Honorio` RA : 2018872
-- `José Monteiro Guedes Neto` RA : 1994079
-- `Aryane Caroline da Silva de Souza` RA : 2013047
-- `Sofia Pereira Deniz` RA : 2010932
-- `Jeniffer Scarpini Quintan` RA : 1993338
-  
+## Integrantes e Contribuições Individuais
+
+- `Arthur Henrique dos Santos` (RA: 2018881) - Coordenação geral do projeto, organização das branches e integração entre todas as etapas do compilador e da VM; estruturação do lexer, `main.py`, `compilador.py` (compilação independente) e `bytecode.py` (serialização JSON); adequação às regras finais da linguagem (`AND`/`OR`, inicialização padrão na RI, impressão de tokens) e criação dos exemplos de teste.
+- `Lucas Gabriel dos Santos Silva` (RA: 1996558) - Criação da estrutura base da AST (`ast.py`), integração da análise semântica no `main.py`, geração de RI para estruturas de controle (`if`, `else`, `while` e `for`), geração do artefato `.bc` de exemplo e implementação da suíte de testes automatizados (`tests/test_minilang.py`).
+- `Victor Micheletti Gaspareto` (RA: 2018051) - Implementação do analisador semântico (`semantic.py`, com tabela de símbolos, escopos e verificação de tipos), estrutura inicial do gerador de RI para expressões/atribuições/saída e implementação da Máquina Virtual (`vm.py`) com leitura autônoma de bytecode, memória tipada e diagnósticos de execução.
+- `Rafel Costa Honorio` (RA: 2018872) - Regras e precedência de operadores lógicos no parser, checagem de tipos lógicos na semântica e implementação das operações relacionais, lógicas e saltos no gerador de bytecode (`bytecode.py`).
+- `José Monteiro Guedes Neto` (RA: 1994079) - Implementação de comparações, operações lógicas e instruções de salto na Máquina Virtual (`vm.py`) e documentação inicial de arquitetura e validação no README.
+- `Aryane Caroline da Silva de Souza` (RA: 2013047) - Criação da estrutura inicial do analisador sintático (`parser.py` e classe `ParseError`) e implementação da base inicial da Máquina Virtual (`vm.py`).
+- `Sofia Pereira Deniz` (RA: 2010932) - Implementação da impressão estruturada da AST (`imprimir_ast` em `ast.py`) e criação da estrutura inicial da Representação Intermediária (`ri.py`).
+- `Jeniffer Scarpini Quintan` (RA: 1993338) - Métodos base de manipulação e consumo de tokens na classe `Parser`, correção de sombreamento de variáveis e saltos condicionais na RI (`ri.py`), e validação dos resultados do compilador e da VM.
+---
+
 ## Sobre o Projeto
-Este projeto implementa a segunda fase de um compilador (Análise Sintática) para a linguagem fictícia MiniLang. Ele consome a lista de tokens gerada pelo Lexer e constrói uma Árvore Sintática Abstrata (AST) que representa a hierarquia e a ordem matemática das operações, além de suportar estruturação avançada com blocos e controle de fluxo.
 
-## Como Executar
-O projeto foi desenvolvido em Python puro, sem dependências externas. Para rodar a demonstração principal, utilize o comando no terminal:
+Este projeto implementa um compilador completo e uma máquina virtual de pilha (VM) para a **MiniLang estendida**.
 
-`python main.py examples/programa.min`
-
-### O que observar no resultado (Validação):
-Ao rodar o comando acima com sucesso, o terminal imprimirá a Árvore Sintática Abstrata (AST). Para confirmar que a gramática foi implementada corretamente, verifique os seguintes pontos no terminal:
-
-1. **Precedência Matemática (Multiplicação antes da Soma):** No arquivo de teste, temos a linha `x = 2 + 3 * 4;`. Na árvore impressa, observe que o nó `Binaria(*)` (contendo o 3 e o 4) está desenhado um nível **abaixo/dentro** do lado direito do nó `Binaria(+)`. Isso prova que o parser prioriza a multiplicação na estrutura.
-2. **Associatividade à Esquerda:** Temos a linha `print(10 - 3 - 2);`. Na árvore, o parser agrupa primeiro o 10 e o 3 em uma `Binaria(-)` mais profunda à esquerda, e só depois usa esse resultado no lado esquerdo da próxima subtração por 2. Isso garante a conta matemática `(10 - 3) - 2` (resultado 5), evitando o erro comum de agrupar pela direita `10 - (3 - 2)`.
-3. **Estruturas de Controle e Aninhamento:** Verifique que o `if`, `while` e `for` geram nós específicos na árvore, contendo uma `Condicao` (com operadores relacionais como `<` ou `>`) e um nó de `Bloco` abrigando os comandos internos. No laço `for`, observe a divisão clara e funcional na AST entre `Inicializacao`, `Condicao`, `Incremento` e o `Bloco` de execução.
-4. **Teste de Erros (Fail-Fast):** Você pode editar o arquivo `programa.min` e forçar um erro de sintaxe (ex: apagar um `;` ou não fechar uma chave `{`). Ao rodar novamente, o programa deve abortar imediatamente a criação da árvore e mostrar a linha e coluna exatas do erro capturado pelo sistema de diagnósticos.
+- **Compilador:** faz a varredura manual do código-fonte (`.min`), executa análise léxica, análise sintática (AST), análise semântica (tabela de símbolos, escopos e tipos), gera a Representação Intermediária (RI) e traduz para bytecode serializado em JSON (`.bc`). Erros em qualquer fase bloqueiam a geração do bytecode e a execução.
+- **Máquina Virtual:** lê o arquivo `.bc` de forma independente, sem depender do código-fonte, da AST ou dos módulos do compilador, executando as instruções com contador de programa (`pc`), pilha de operandos e memória tipada.
 
 ---
 
-## Decisões de Arquitetura e Justificativas
+## Organização das Branches
 
-* **Parser Descendente Recursivo (Top-Down):** A leitura dos tokens é feita de cima para baixo, partindo da regra mais geral (`programa()`) até a mais específica (`fator()`). É a implementação mais direta e legível para gramáticas LL(1).
-* **Uso Obrigatório de Blocos (`{ }`) nas Estruturas de Controle:** Comandos como `if/else`, `while` e `for` exigem a abertura e fechamento explícito de blocos de chaves. Esta restrição gramatical resolve automaticamente a ambiguidade clássica do "Dangling Else" (else pendente).
-* **Isolamento de Operadores Relacionais (`Condicao`):** Criamos um nó específico (`Condicao`) na AST estritamente para operadores como `<`, `>`, `==`, etc. Isso impede que comparações lógicas se misturem diretamente com a matemática pura.
-* **Desmembramento do Laço `for` na AST:** A implementação do comando `for` reaproveita as regras gramaticais de `atribuicao` e `condicao`, dividindo o laço em três etapas lógicas fisicamente separadas na árvore para facilitar a semântica posterior.
-* **Camadas de Precedência Matemática:** As operações matemáticas não foram validadas em uma única função. O código foi dividido em `expressao()` (somas/subtrações) e `termo()` (multiplicações/divisões) para forçar as multiplicações a ficarem mais profundas na árvore.
-* **Associatividade à Esquerda usando Laços (`while`):** Em vez de usar recursividade do lado direito para resolver contas sequenciais como `10 - 3 - 2`, as funções usam laços de repetição, preservando a lógica matemática correta.
-* **Estratégia "Fail-Fast" para Erros:** O parser utiliza uma exceção personalizada (`ParseError`) que interrompe a execução completa do programa assim que encontra qualquer símbolo inesperado, evitando relatórios de erros em cascata.
+O repositório possui 4 branches que registram a evolução das atividades ao longo da disciplina:
+
+- **`main`**: primeiro trabalho (estrutura inicial do analisador léxico e do analisador sintático).
+- **`repeticao-condicao`**: atividade passada em aula após o primeiro trabalho, adicionando estruturas de controle (`if/else`, `while`, `for`) e blocos delimitados por chaves.
+- **`semantica`**: exercício solicitado em aula com a implementação da tabela de símbolos, controle de escopos, sombreamento e verificação de tipos — reaproveitado como base para o trabalho final.
+- **`trabalho-final`**: versão final unificada com RI, geração de bytecode em JSON, VM independente, suíte de testes e documentação.
+
+---
+
+## Ambiente e Dependências
+
+- **Linguagem:** Python 3.10 ou superior.
+- **Dependências externas:** nenhuma (utiliza apenas `sys`, `json` e `unittest` da biblioteca padrão).
+- Todos os comandos devem ser executados a partir da raiz do repositório, sem dependência de caminhos absolutos locais.
+
+---
+
+## Como Utilizar
+
+### 1. Compilar um programa (gera o artefato `.bc`)
+Compila o código-fonte e salva o bytecode serializado em JSON sem iniciar a VM:
+```bash
+python compilador.py examples/exemplo1_trabalhofinal.min -o examples/exemplo1_trabalhofinal.bc
+```
+
+### 2. Executar o bytecode separadamente na VM
+Lê e executa apenas o arquivo `.bc` gerado, sem depender do compilador nem do arquivo `.min`:
+```bash
+python minilang/vm.py examples/exemplo1_trabalhofinal.bc
+```
+
+### 3. Compilar, inspecionar todas as etapas e executar (fluxo integrado)
+Exibe tokens, tabelas de símbolos, AST anotada, diagnósticos semânticos, RI, bytecode e saída da VM da mesma compilação:
+```bash
+python main.py examples/exemplo1_trabalhofinal.min
+```
+
+### 4. Rodar a suíte de testes automatizados
+Valida casos válidos, inválidos (léxicos, sintáticos, semânticos e de execução) e casos de fronteira:
+```bash
+python -m unittest discover tests
+```
+
+---
+
+## O que Observar na Saída (Inspeção das Etapas)
+
+Ao rodar `python main.py <arquivo.min>`, o terminal exibe cada etapa da compilação e execução em sequência. Para validar o funcionamento, observe os seguintes blocos:
+
+1. **`--- Tokens ---`**: Lista todos os tokens reconhecidos pelo lexer na forma `CATEGORIA("lexema") linha:coluna`, encerrando exatamente com `EOF("")`. Palavras reservadas como `AND` e `OR` aparecem como tokens próprios, enquanto comentários e espaços são descartados.
+2. **`--- Tabelas de Símbolos ---`**: Exibe o escopo `[Global]` e cada bloco interno (`[Bloco 1 (L...:C...)]`), listando as variáveis declaradas naquele escopo com seu tipo (`int` ou `bool`) e posição de declaração. Variáveis locais com o mesmo nome de uma externa aparecem isoladas em seu próprio bloco (sombreamento).
+3. **`--- AST Anotada ---`**: Mostra a árvore sintática já validada semanticamente:
+   - **Precedência e associatividade:** operações de maior precedência (`*`, `/`, `AND`) aparecem mais profundas na árvore do que `+`, `-` e `OR`. Sequências como `10 - 3 - 2` são agrupadas à esquerda.
+   - **Vínculos e tipos:** cada uso de variável aponta para sua declaração (`Var(x -> decl L1:C5) : int`) e cada expressão exibe o tipo inferido (`: int` ou `: bool`).
+   - **Estruturas de controle:** comandos `if/else`, `while` e `for` exibem a condição booleana e seus respectivos nós de `Bloco`.
+4. **`--- Diagnósticos Semânticos ---`**: Exibe `Nenhum erro semântico.` em programas válidos. Caso haja variável não declarada, redeclaração no mesmo escopo ou incompatibilidade de tipos, lista todos os erros com linha e coluna e interrompe o processo antes da geração de RI e bytecode.
+5. **`--- RI ---`**: Apresenta a Representação Intermediária linearizada em código de três endereços:
+   - Toda declaração gera uma atribuição inicial padrão (`0` para `int` e `false` para `bool`).
+   - Expressões compostas são quebradas em variáveis temporárias (`t1`, `t2`...).
+   - Variáveis sombreadas em blocos internos recebem sufixo da linha (`x_L7`) para não sobrescrever a variável externa.
+   - Estruturas `if/else` e `while` são traduzidas para rótulos (`L1:`, `L2:`) e desvios (`IF_FALSE ... GOTO` e `GOTO`).
+6. **`--- Bytecode ---`**: Mostra as instruções finais da máquina de pilha numeradas (`000:`, `001:`...):
+   - Constantes usam `PUSH_INT` e `PUSH_BOOL`; variáveis e temporários usam `LOAD k` e `STORE k` (com posições numéricas de memória).
+   - Todos os rótulos da RI já aparecem resolvidos para índices absolutos de instrução nos saltos (`JMP` e `JMP_FALSE`), encerrando com `HALT`.
+7. **`--- Execução ---`**: Exibe apenas a saída real produzida pelos comandos `print(...)` durante a execução na VM (inteiros em decimal e booleanos como `true` ou `false`, um valor por linha). Em caso de erro em tempo de execução (como divisão por zero), a VM interrompe e informa a linha e coluna de origem.
+
+*(Teste de bloqueio: ao inserir qualquer erro léxico, sintático ou semântico em um arquivo `.min`, o compilador exibe o diagnóstico com linha e coluna e bloqueia imediatamente a geração do bytecode e a execução na VM.)*
+
+---
+
+## Formato do Bytecode (`.bc`)
+
+O bytecode é serializado em JSON contendo quatro campos obrigatórios:
+
+- **`versao`**: identifica a versão do formato de serialização (`"1.0"`).
+- **`instrucoes`**: lista de instruções estruturadas (`PUSH_INT`, `PUSH_BOOL`, `LOAD`, `STORE`, `ADD`, `SUB`, `MUL`, `DIV`, `LT`, `LE`, `GT`, `GE`, `EQ`, `NE`, `AND`, `OR`, `JMP`, `JMP_FALSE`, `PRINT`, `HALT`) com saltos já resolvidos para índices numéricos.
+- **`tipos_memoria`**: lista ordenada com o tipo (`"int"` ou `"bool"`) de cada posição de memória alocada para variáveis e temporários.
+- **`mapa_origem`**: relaciona o índice de cada instrução à `[linha, coluna]` no código-fonte original, utilizado nos diagnósticos de erro em tempo de execução (como divisão por zero).
+
+---
+
+## Retrospectiva do Desenvolvimento
+
+### Decisões de Projeto
+- **Parser Descendente Recursivo:** Mantivemos a abordagem das atividades anteriores por mapear diretamente a gramática LL(1) da MiniLang. As camadas de precedência (`ou`, `e`, `igualdade`, `comparacao`, `soma`, `termo`, `fator`) garantem a ordem das operações, usando `while` para associatividade à esquerda e `if` em `igualdade`/`comparacao` para rejeitar encadeamentos como `1 < 2 < 3` e `true == false == false`.
+- **Blocos obrigatórios com chaves (`{ }`):** Evita ambiguidade no `if/else` (*dangling else*) e facilita a abertura e o fechamento de escopos na análise semântica.
+- **Separação de variáveis com sombreamento na RI:** Variáveis declaradas em escopos internos recebem identificadores distintos baseados na linha da declaração, evitando conflito com variáveis externas de mesmo nome na memória linear da VM.
+- **Inicialização padrão na RI:** Toda declaração emite uma atribuição inicial (`0` para `int`, `false` para `bool`), garantindo também a reinicialização correta quando uma variável é declarada dentro de um laço `while`.
+- **Bytecode em JSON:** Escolhido por ser legível para inspeção e fácil de serializar e ler sem bibliotecas externas, mantendo a VM independente do compilador.
+- **Divisão inteira truncada para zero:** Implementada na VM com aritmética inteira (`abs(a) // abs(b)` com ajuste de sinal), sem conversão para ponto flutuante, para respeitar a semântica da linguagem com números negativos.
+
+### Dificuldades Encontradas
+- **Ordem dos operandos na pilha da VM:** Inicialmente, `SUB` e `DIV` retiravam os operandos na ordem invertida, alterando o resultado de `a - b` e `a / b`. O problema foi resolvido retirando primeiro o operando da direita (`b`) e depois o da esquerda (`a`).
+- **Resolução de saltos e rótulos:** Durante a tradução da RI para bytecode, houve um erro de deslocamento (+1) no cálculo do índice dos rótulos e ausência do `GOTO` ao final do ramo verdadeiro no `if/else`.
+- **Adaptação das fases anteriores:** Foi necessário revisar o lexer e o parser herdados das entregas anteriores para migrar os operadores lógicos (`&&`/`||` para `AND`/`OR`), bloquear comparações encadeadas e garantir avaliação sem curto-circuito em `AND` e `OR`.
+
+### Possíveis Melhorias
+- Adicionar otimizações sobre a RI, como dobramento de constantes (*constant folding*) e eliminação de código morto.
+- Implementar recuperação de erros no parser para relatar múltiplos erros sintáticos em uma única compilação.
+- Expandir a linguagem no futuro com suporte a funções, chamadas com parâmetros e quadros de pilha (*call frames*).
