@@ -159,7 +159,7 @@ class Parser:
 
     def igualdade(self):
         expr = self.comparacao()
-        while self.match(TokenType.EQUAL_EQUAL, TokenType.BANG_EQUAL):
+        if self.match(TokenType.EQUAL_EQUAL, TokenType.BANG_EQUAL):
             op = self.previous()
             dir = self.comparacao()
             expr = Binaria(op.lexeme, expr, dir, op.line, op.column)
@@ -167,7 +167,7 @@ class Parser:
 
     def comparacao(self):
         expr = self.soma()
-        while self.match(TokenType.LESS, TokenType.LESS_EQUAL, TokenType.GREATER, TokenType.GREATER_EQUAL):
+        if self.match(TokenType.LESS, TokenType.LESS_EQUAL, TokenType.GREATER, TokenType.GREATER_EQUAL):
             op = self.previous()
             dir = self.soma()
             expr = Binaria(op.lexeme, expr, dir, op.line, op.column)
