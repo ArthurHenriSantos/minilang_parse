@@ -26,8 +26,8 @@ class MaquinaVirtual:
                 self.pilha.append(a + b)
 
             elif op == "SUB":
-                a = self.pilha.pop()
                 b = self.pilha.pop()
+                a = self.pilha.pop()
                 self.pilha.append(a - b)
 
             elif op == "MUL":
@@ -36,8 +36,8 @@ class MaquinaVirtual:
                 self.pilha.append(a * b)
 
             elif op == "DIV":
-                a = self.pilha.pop()
                 b = self.pilha.pop()
+                a = self.pilha.pop()
                 if b == 0:
                     raise RuntimeError("Erro de execução: divisão por zero.")
                 self.pilha.append(a // b)
