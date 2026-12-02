@@ -1,0 +1,20 @@
+int a;
+int b;
+a = 15;
+b = 3;
+
+print(a - b);
+print(a / b);
+
+if (a > b) {
+    print(1);
+} else {
+    print(0);
+}
+
+int i;
+i = 0;
+while (i < 3) {
+    print(i);
+    i = i + 1;
+}

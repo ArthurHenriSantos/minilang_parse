@@ -142,7 +142,7 @@ class AnalisadorSemantico:
                 expr.tipo_inferido = "<erro>"
                 return "<erro>"
 
-            if op in ("&&", "||"):
+            if op in ("AND", "OR"):
                 if esq == "bool" and dir == "bool":
                     expr.tipo_inferido = "bool"
                     return "bool"

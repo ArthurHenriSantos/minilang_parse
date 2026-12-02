@@ -58,7 +58,9 @@ KEYWORDS = {
     "if": TokenType.KW_IF,
     "else": TokenType.KW_ELSE,
     "while": TokenType.KW_WHILE,
-    "for": TokenType.KW_FOR
+    "for": TokenType.KW_FOR,
+    "AND": TokenType.AND,
+    "OR": TokenType.OR
 }
 
 class Lexer:
