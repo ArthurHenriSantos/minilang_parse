@@ -5,23 +5,27 @@ from minilang.ast import imprimir_ast
 from minilang.semantic import AnalisadorSemantico
 from minilang.ri import GeradorRI
 from minilang.bytecode import GeradorBytecode
-from minilang.vm import MaquinaVirtual
+from minilang.vm import MaquinaVirtual, ErroExecucao
 
 def main():
     if len(sys.argv) < 2:
         print("Uso: python main.py <arquivo.min>")
         return
 
-    arquivo = sys.argv[1]
-    with open(arquivo, "r", encoding="utf-8") as f:
+    with open(sys.argv[1], "r", encoding="utf-8") as f:
         codigo = f.read()
 
     lexer = Lexer(codigo)
     tokens, erros_lex = lexer.scan_tokens()
     if erros_lex:
+        print("--- Erros Léxicos ---")
         for e in erros_lex:
             print(f"[Linha {e.line}, Col {e.column}] {e.message}")
         return
+
+    print("--- Tokens ---")
+    for t in tokens:
+        print(f'  {t.type.name}("{t.lexeme}") {t.line}:{t.column}')
 
     parser = Parser(tokens)
     ast = parser.parse()
@@ -32,7 +36,7 @@ def main():
     sem = AnalisadorSemantico()
     sem.analisar(ast)
 
-    print("--- Tabelas de Símbolos ---")
+    print("\n--- Tabelas de Símbolos ---")
     sem.imprimir_tabelas_simbolos()
 
     print("\n--- AST Anotada ---")
@@ -51,13 +55,16 @@ def main():
     ri.imprimir()
 
     bc = GeradorBytecode()
-    prog = bc.gerar(ri.instrucoes)
+    artefato = bc.gerar(ri.instrucoes, ri.tipos)
     print("\n--- Bytecode ---")
     bc.imprimir()
 
     print("\n--- Execução ---")
-    vm = MaquinaVirtual(prog)
-    vm.executar()
+    try:
+        vm = MaquinaVirtual(artefato)
+        vm.executar()
+    except ErroExecucao as e:
+        print(e)
 
 if __name__ == "__main__":
     main()
